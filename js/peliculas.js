@@ -391,6 +391,143 @@ function actualizarEstadisticas(peliculas) {
 }
 
 
+
+// ========================================
+// CREAR FORMULARIO PARA EDITAR UNA FUNCIÓN
+// ========================================
+
+function crearFormularioEdicionFuncion(funcion) {
+
+    const formulario = document.createElement("form");
+
+    formulario.className = "formulario-funcion";
+    formulario.hidden = true;
+
+    // Fecha
+
+    const campoFecha = document.createElement("div");
+    campoFecha.className = "campo-admin";
+
+    const etiquetaFecha = document.createElement("label");
+    etiquetaFecha.textContent = "Fecha";
+
+    const inputFecha = document.createElement("input");
+    inputFecha.type = "date";
+    inputFecha.value = funcion.show_date;
+
+    campoFecha.append(etiquetaFecha, inputFecha);
+
+    // Horario
+
+    const campoHorario = document.createElement("div");
+    campoHorario.className = "campo-admin";
+
+    const etiquetaHorario = document.createElement("label");
+    etiquetaHorario.textContent = "Horario";
+
+    const inputHorario = document.createElement("input");
+    inputHorario.type = "time";
+    inputHorario.value = funcion.show_time.slice(0, 5);
+
+    campoHorario.append(etiquetaHorario, inputHorario);
+
+    // Costo
+
+    const campoCosto = document.createElement("div");
+    campoCosto.className = "campo-admin";
+
+    const etiquetaCosto = document.createElement("label");
+    etiquetaCosto.textContent = "Costo del boleto";
+
+    const inputCosto = document.createElement("input");
+    inputCosto.type = "text";
+    inputCosto.value = funcion.ticket_cost || "";
+    inputCosto.placeholder = "Ej. 1 beso";
+
+    campoCosto.append(etiquetaCosto, inputCosto);
+
+    // Disponibilidad
+
+    const campoDisponibilidad = document.createElement("label");
+    campoDisponibilidad.className = "checkbox-admin";
+
+    const inputDisponibilidad = document.createElement("input");
+    inputDisponibilidad.type = "checkbox";
+    inputDisponibilidad.checked = funcion.is_available;
+
+    campoDisponibilidad.append(
+        inputDisponibilidad,
+        document.createTextNode("Función disponible")
+    );
+
+    // Botones
+
+    const acciones = document.createElement("div");
+    acciones.className = "acciones-funcion";
+
+    const botonGuardar = document.createElement("button");
+    botonGuardar.type = "submit";
+    botonGuardar.textContent = "Guardar cambios";
+
+    const botonCancelar = document.createElement("button");
+    botonCancelar.type = "button";
+    botonCancelar.textContent = "Cancelar";
+
+    botonCancelar.addEventListener("click", () => {
+        formulario.hidden = true;
+    });
+
+    acciones.append(botonGuardar, botonCancelar);
+
+    formulario.append(
+        campoFecha,
+        campoHorario,
+        campoCosto,
+        campoDisponibilidad,
+        acciones
+    );
+
+    // Guardar cambios en Supabase
+
+    formulario.addEventListener("submit", async (e) => {
+
+        e.preventDefault();
+
+        botonGuardar.disabled = true;
+        botonGuardar.textContent = "GUARDANDO...";
+
+        const { error } = await window.supabaseClient
+            .from("screenings")
+            .update({
+                show_date: inputFecha.value,
+                show_time: inputHorario.value,
+                ticket_cost: inputCosto.value.trim(),
+                is_available: inputDisponibilidad.checked
+            })
+            .eq("id", funcion.id);
+
+        if (error) {
+
+            console.error("Error al editar función:", error);
+
+            alert("No se pudo actualizar la función: " + error.message);
+
+            botonGuardar.disabled = false;
+            botonGuardar.textContent = "Guardar cambios";
+
+            return;
+        }
+
+        alert("¡Función actualizada correctamente!");
+
+        await cargarPeliculas();
+    });
+
+    return formulario;
+}
+
+
+
 // ========================================
 // CREAR TARJETA DE PELÍCULA
 // ========================================
@@ -468,15 +605,32 @@ function crearTarjetaPelicula(pelicula) {
 
         }
 
-informacion.appendChild(estado);
+    informacion.appendChild(estado);
 
-    // Funciones
-
-    // Funciones
+   
+    // ========================================
+    // FUNCIONES DE LA PELÍCULA
+    // ========================================
 
     const funciones = pelicula.screenings || [];
 
+    const listaFunciones = document.createElement("div");
+
+    listaFunciones.className = "lista-funciones-admin";
+
     funciones.forEach(funcion => {
+
+        // Contenedor de la función
+
+        const tarjetaFuncion = document.createElement("div");
+
+        tarjetaFuncion.className = "funcion-admin";
+
+        // Información
+
+        const informacionFuncion = document.createElement("div");
+
+        informacionFuncion.className = "informacion-funcion";
 
         const detalle = document.createElement("p");
 
@@ -488,9 +642,37 @@ informacion.appendChild(estado);
                 : "No disponible") +
             " · Costo: " + (funcion.ticket_cost || "Sin especificar");
 
-        informacion.appendChild(detalle);
+        // Botón editar
+
+        const botonEditarFuncion = document.createElement("button");
+
+        botonEditarFuncion.type = "button";
+        botonEditarFuncion.textContent = "Editar función";
+
+        const formularioFuncion =
+            crearFormularioEdicionFuncion(funcion);
+
+        botonEditarFuncion.addEventListener("click", () => {
+
+            formularioFuncion.hidden = !formularioFuncion.hidden;
+
+        });
+
+        informacionFuncion.append(
+            detalle,
+            botonEditarFuncion
+        );
+
+        tarjetaFuncion.append(
+            informacionFuncion,
+            formularioFuncion
+        );
+
+        listaFunciones.appendChild(tarjetaFuncion);
 
     });
+
+    informacion.appendChild(listaFunciones);
 
     // Acciones
 

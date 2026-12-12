@@ -349,6 +349,87 @@
     font-weight: bold;
 }
 
+
+/* ========================================
+   EDICIÓN DE FUNCIONES
+======================================== */
+
+.lista-funciones-admin {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.funcion-admin {
+    padding: 15px;
+    background: #160f0e;
+    border: 1px solid #57432e;
+}
+
+.informacion-funcion {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.informacion-funcion p {
+    color: #bcae9c;
+    font-size: 13px;
+    margin: 0;
+}
+
+.formulario-funcion {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid #57432e;
+}
+
+.formulario-funcion input {
+    width: 100%;
+    padding: 11px;
+    background: #211715;
+    border: 1px solid #57432e;
+    color: #f4ead5;
+    border-radius: 3px;
+    font-family: inherit;
+}
+
+.formulario-funcion input:focus {
+    outline: none;
+    border-color: #c9a45c;
+}
+
+.acciones-funcion {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.acciones-funcion button {
+    padding: 9px 13px;
+    background: transparent;
+    border: 1px solid #80633d;
+    color: #e9d7ae;
+    cursor: pointer;
+}
+
+.acciones-funcion button:hover {
+    background: #851c29;
+}
+
+.formulario-funcion[hidden] {
+    display: none !important;
+}
+
+
+
+
 /* RESPONSIVE */
 
 @media (max-width: 650px) {

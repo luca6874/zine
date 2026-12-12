@@ -8,6 +8,7 @@ const mensajeBoleto = document.getElementById("mensaje-boleto");
 const areaBoleto = document.getElementById("area-boleto");
 const accionesBoleto = document.getElementById("acciones-boleto");
 const botonDescargar = document.getElementById("btn-descargar");
+const botonVerPelicula = document.getElementById("btn-ver-pelicula");
 
 let boletoListo = false;
 
@@ -47,7 +48,8 @@ async function cargarBoleto() {
                     ticket_cost,
                     is_available,
                     movies (
-                        title
+                        title,
+                        movie_url
                     )
                 `)
                 .eq("id", idFuncion)
@@ -61,6 +63,30 @@ async function cargarBoleto() {
         }
 
         const pelicula = funcion.movies;
+        // Configurar botón para ver la película
+
+        botonVerPelicula.hidden = true;
+
+        if (pelicula.movie_url) {
+
+            try {
+
+                const url = new URL(pelicula.movie_url);
+
+                if (url.protocol === "https:" || url.protocol === "http:") {
+
+                    botonVerPelicula.href = url.href;
+                    botonVerPelicula.hidden = false;
+
+                }
+
+            } catch (error) {
+
+                console.warn("El enlace de la película no es válido.");
+
+            }
+
+        }
 
         // 2. Determinar diseño según horario
 

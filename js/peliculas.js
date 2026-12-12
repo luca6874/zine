@@ -16,6 +16,17 @@ const mensajeFormulario =
 const botonGuardar =
     document.getElementById("btn-guardar");
 
+const tituloFormulario =
+    document.getElementById("titulo-formulario");
+
+const botonCancelarEdicion =
+    document.getElementById("btn-cancelar-edicion");
+
+// ID de la película que estamos editando.
+// Si es null, estamos registrando una película nueva.
+
+let peliculaEnEdicionId = null;
+
 
 // ========================================
 // INICIALIZAR DASHBOARD
@@ -38,6 +49,11 @@ async function iniciarDashboard() {
         guardarPelicula
     );
 
+    botonCancelarEdicion.addEventListener(
+        "click",
+        cancelarEdicionPelicula
+    );
+
     await cargarPeliculas();
 }
 
@@ -45,6 +61,7 @@ async function iniciarDashboard() {
 // ========================================
 // GUARDAR PELÍCULA Y FUNCIÓN
 // ========================================
+
 
 async function guardarPelicula(e) {
 
@@ -55,39 +72,99 @@ async function guardarPelicula(e) {
 
     mensajeFormulario.textContent = "";
 
-    const titulo = document.getElementById("titulo").value.trim();
-    const descripcion = document.getElementById("descripcion").value.trim();
-    const portada = document.getElementById("portada").value.trim();
+    // Obtener los datos del formulario
+    const titulo =
+        document.getElementById("titulo").value.trim();
 
-    const fecha = document.getElementById("fecha").value;
-    const horario = document.getElementById("horario").value;
-    const costoBoleto = document.getElementById("costo-boleto").value.trim();
+    const descripcion =
+        document.getElementById("descripcion").value.trim();
 
-    const publicada = document.getElementById("publicada").checked;
+    const portada =
+        document.getElementById("portada").value.trim();
+
+    const enlacePelicula =
+        document.getElementById("enlace-pelicula").value.trim();
+
+    const fecha =
+        document.getElementById("fecha").value;
+
+    const horario =
+        document.getElementById("horario").value;
+
+    const costoBoleto =
+        document.getElementById("costo-boleto").value.trim();
+
+    const publicada =
+        document.getElementById("publicada").checked;
 
     try {
 
-        // 1. Crear película
+        // ========================================
+        // MODO EDICIÓN: ACTUALIZAR PELÍCULA
+        // ========================================
 
-        const { data: pelicula, error: errorPelicula } =
-            await window.supabaseClient
+        if (peliculaEnEdicionId !== null) {
+
+            const { error } = await window.supabaseClient
                 .from("movies")
-                .insert({
+                .update({
                     title: titulo,
                     description: descripcion || null,
                     poster_url: portada || null,
+                    movie_url: enlacePelicula || null,
                     published: publicada
                 })
-                .select("id")
-                .single();
+                .eq("id", peliculaEnEdicionId);
 
-        if (errorPelicula) throw errorPelicula;
+            if (error) {
+                throw error;
+            }
 
+            // Restaurar el formulario
+            peliculaEnEdicionId = null;
 
-        // 2. Crear primera función
+            formularioPelicula.reset();
 
-        const { error: errorFuncion } =
-            await window.supabaseClient
+            document.getElementById("fecha").disabled = false;
+            document.getElementById("horario").disabled = false;
+            document.getElementById("costo-boleto").disabled = false;
+
+            tituloFormulario.textContent = "Agregar nueva película";
+            botonCancelarEdicion.hidden = true;
+
+            mensajeFormulario.textContent =
+                "¡Película actualizada correctamente!";
+
+            mensajeFormulario.style.color = "#4caf50";
+
+            await cargarPeliculas();
+
+        } else {
+
+            // ========================================
+            // MODO CREACIÓN: REGISTRAR PELÍCULA
+            // ========================================
+
+            // Crear la película
+            const { data: pelicula, error: errorPelicula } =
+                await window.supabaseClient
+                    .from("movies")
+                    .insert({
+                        title: titulo,
+                        description: descripcion || null,
+                        poster_url: portada || null,
+                        movie_url: enlacePelicula || null,
+                        published: publicada
+                    })
+                    .select("id")
+                    .single();
+
+            if (errorPelicula) {
+                throw errorPelicula;
+            }
+
+            // Crear su primera función
+            const { error: errorFuncion } = await window.supabaseClient
                 .from("screenings")
                 .insert({
                     movie_id: pelicula.id,
@@ -96,54 +173,130 @@ async function guardarPelicula(e) {
                     ticket_cost: costoBoleto,
                     is_available: true
                 });
-        // Si falla la función, intentamos eliminar
-        // la película recién creada para no dejarla incompleta.
 
-        if (errorFuncion) {
+            // Si falla la función, eliminar la película creada
+            if (errorFuncion) {
 
-            const { error: errorLimpieza } =
                 await window.supabaseClient
                     .from("movies")
                     .delete()
                     .eq("id", pelicula.id);
 
-            if (errorLimpieza) {
-                throw new Error(
-                    "No se pudo crear la función y tampoco limpiar " +
-                    "la película: " + errorFuncion.message
-                );
+                throw errorFuncion;
             }
 
-            throw errorFuncion;
+            mensajeFormulario.textContent =
+                "¡Película y función registradas correctamente!";
+
+            mensajeFormulario.style.color = "#4caf50";
+
+            formularioPelicula.reset();
+
+            await cargarPeliculas();
         }
-
-
-        // 3. Mostrar resultado
-
-        mensajeFormulario.textContent =
-            "¡Película y función registradas correctamente!";
-
-        mensajeFormulario.style.color = "#9bd6a1";
-
-        formularioPelicula.reset();
-
-        await cargarPeliculas();
 
     } catch (error) {
 
-        console.error("Error al guardar:", error);
+        console.error("Error al guardar película:", error);
 
         mensajeFormulario.textContent =
-            "No se pudo guardar: " + error.message;
+            "Ocurrió un error: " + error.message;
 
-        mensajeFormulario.style.color = "#e5a3a3";
+        mensajeFormulario.style.color = "#e74c3c";
 
     } finally {
 
         botonGuardar.disabled = false;
-        botonGuardar.textContent = "+ AGREGAR PELÍCULA";
 
+        botonGuardar.textContent =
+            peliculaEnEdicionId !== null
+                ? "GUARDAR CAMBIOS"
+                : "+ AGREGAR PELÍCULA";
     }
+}
+
+// ========================================
+// EDITAR PELÍCULA
+// ========================================
+
+function editarPelicula(pelicula) {
+
+    // Guardar el ID de la película que editaremos
+
+    peliculaEnEdicionId = pelicula.id;
+
+    // Rellenar los campos con sus datos actuales
+
+    document.getElementById("titulo").value =
+        pelicula.title || "";
+
+    document.getElementById("descripcion").value =
+        pelicula.description || "";
+
+    document.getElementById("portada").value =
+        pelicula.poster_url || "";
+
+    document.getElementById("enlace-pelicula").value =
+        pelicula.movie_url || "";
+
+    document.getElementById("publicada").checked =
+        pelicula.published;
+
+    // Desactivar campos correspondientes a las funciones
+
+    document.getElementById("fecha").disabled = true;
+    document.getElementById("horario").disabled = true;
+    document.getElementById("costo-boleto").disabled = true;
+
+    // Cambiar apariencia del formulario
+
+    tituloFormulario.textContent = "Editar película";
+
+    botonGuardar.textContent = "GUARDAR CAMBIOS";
+
+    botonCancelarEdicion.hidden = false;
+
+    mensajeFormulario.textContent =
+        "Editando: " + pelicula.title;
+
+    mensajeFormulario.style.color = "#c9a45c";
+
+    // Llevar al usuario al formulario
+
+    formularioPelicula.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
+
+}
+
+
+// ========================================
+// CANCELAR EDICIÓN DE PELÍCULA
+// ========================================
+
+function cancelarEdicionPelicula() {
+
+    peliculaEnEdicionId = null;
+
+    formularioPelicula.reset();
+
+    // Reactivar campos de las funciones
+
+    document.getElementById("fecha").disabled = false;
+    document.getElementById("horario").disabled = false;
+    document.getElementById("costo-boleto").disabled = false;
+
+    // Restaurar formulario original
+
+    tituloFormulario.textContent = "Agregar nueva película";
+
+    botonGuardar.textContent = "+ AGREGAR PELÍCULA";
+
+    botonCancelarEdicion.hidden = true;
+
+    mensajeFormulario.textContent = "";
+
 }
 
 
@@ -163,14 +316,15 @@ async function cargarPeliculas() {
                 title,
                 description,
                 poster_url,
+                movie_url,
                 published,
                 screenings (
-                id,
-                show_date,
-                show_time,
-                is_available,
-                ticket_cost
-            )
+                    id,
+                    show_date,
+                    show_time,
+                    is_available,
+                    ticket_cost
+                )
             `)
             .order("created_at", { ascending: false });
 
@@ -290,7 +444,31 @@ function crearTarjetaPelicula(pelicula) {
         ? "● Publicada"
         : "● No publicada";
 
-    informacion.append(titulo, descripcion, estado);
+   informacion.append(titulo, descripcion);
+
+        // Mostrar enlace de la película
+        if (pelicula.movie_url) {
+
+            const enlace = document.createElement("a");
+
+            enlace.href = pelicula.movie_url;
+            enlace.textContent = "Abrir enlace de la película ↗";
+            enlace.target = "_blank";
+            enlace.rel = "noopener noreferrer";
+
+            informacion.appendChild(enlace);
+
+        } else {
+
+            const sinEnlace = document.createElement("p");
+
+            sinEnlace.textContent = "Sin enlace de película registrado.";
+
+            informacion.appendChild(sinEnlace);
+
+        }
+
+informacion.appendChild(estado);
 
     // Funciones
 
@@ -320,6 +498,14 @@ function crearTarjetaPelicula(pelicula) {
 
     acciones.className = "acciones-pelicula";
 
+    const botonEditar = document.createElement("button");
+
+    botonEditar.textContent = "Editar película";
+
+    botonEditar.addEventListener("click", () => {
+        editarPelicula(pelicula);
+    });
+
     const botonPublicar = document.createElement("button");
 
     botonPublicar.textContent = pelicula.published
@@ -338,8 +524,11 @@ function crearTarjetaPelicula(pelicula) {
         eliminarPelicula(pelicula.id, pelicula.title);
     });
 
-    acciones.append(botonPublicar, botonEliminar);
-
+    acciones.append(
+        botonEditar,
+        botonPublicar,
+        botonEliminar
+    );
     tarjeta.append(imagen, informacion, acciones);
 
     return tarjeta;

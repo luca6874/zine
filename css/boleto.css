@@ -466,6 +466,35 @@ body.pagina-boletos {
     letter-spacing: 1px;
 }
 
+/* BOTÓN PARA VER LA PELÍCULA */
+
+#btn-ver-pelicula {
+    display: inline-block;
+    padding: 15px 28px;
+    background: var(--dorado);
+    border: 1px solid var(--dorado-claro);
+    color: var(--negro);
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    text-align: center;
+    text-decoration: none;
+    transition: 0.3s;
+}
+
+#btn-ver-pelicula:hover {
+    background: var(--dorado-claro);
+    box-shadow: 0 0 20px #c9a45c55;
+    transform: translateY(-2px);
+}
+
+/* Mantener oculto cuando no hay enlace */
+
+#btn-ver-pelicula[hidden] {
+    display: none !important;
+}
+
 .acciones-boleto a:hover,
 #volver-error:hover {
     color: var(--dorado-claro);

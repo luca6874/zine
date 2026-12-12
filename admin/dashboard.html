@@ -64,7 +64,7 @@
 
             <form id="form-pelicula" class="formulario-pelicula">
 
-                <h3>Agregar nueva película</h3>
+                <h3 id="titulo-formulario">Agregar nueva película</h3>
 
                 <div class="campo-admin">
                     <label for="titulo">Nombre de la película</label>
@@ -83,6 +83,16 @@
                         id="descripcion"
                         placeholder="Una breve descripción..."
                     ></textarea>
+                </div>
+
+                <div class="campo-admin">
+                    <label for="enlace-pelicula">Enlace de la película</label>
+
+                    <input
+                        type="url"
+                        id="enlace-pelicula"
+                        placeholder="https://..."
+                    >
                 </div>
 
                 <div class="campo-admin">
@@ -133,6 +143,14 @@
 
                 <button type="submit" id="btn-guardar">
                     + AGREGAR PELÍCULA
+                </button>
+
+                <button
+                    type="button"
+                    id="btn-cancelar-edicion"
+                    hidden
+                >
+                    CANCELAR EDICIÓN
                 </button>
 
             </form>
